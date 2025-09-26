@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Traffic Management System Visualization</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .scenario-selector {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .scenario-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .scenario-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .scenario-btn.active {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+        }
+
+        .visualization-area {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .traffic-map {
+            flex: 2;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+            min-height: 500px;
+        }
+
+        .logic-panel {
+            flex: 1;
+            background: #2c3e50;
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 500px;
+        }
+
+        .road {
+            position: absolute;
+            background: #34495e;
+            border-radius: 5px;
+            transition: all 0.5s ease;
+        }
+
+        .road.closed {
+            background: #e74c3c;
+            animation: blink 1s infinite;
+        }
+
+        .road.alternative {
+            background: #f39c12;
+            box-shadow: 0 0 20px rgba(243, 156, 18, 0.5);
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        .intersection {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #95a5a6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            transition: all 0.5s ease;
+        }
+
+        .intersection.congested {
+            background: #e74c3c;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .traffic-signal {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            transition: all 0.5s ease;
+        }
+
+        .traffic-signal.functional {
+            background: #2ecc71;
+            box-shadow: 0 0 15px rgba(46, 204, 113, 0.7);
+        }
+
+        .traffic-signal.failed {
+            background: #e74c3c;
+            animation: flash 0.5s infinite;
+        }
+
+        @keyframes flash {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.2; }
+        }
+
+        .emergency-vehicle {
+            position: absolute;
+            width: 30px;
+            height: 20px;
+            background: #e74c3c;
+            border-radius: 3px;
+            transition: all 2s ease;
+            z-index: 10;
+        }
+
+        .emergency-vehicle::before {
+            content: "🚑";
+            position: absolute;
+            top: -5px;
+            left: 2px;
+            font-size: 20px;
+        }
+
+        .hospital {
+            position: absolute;
+            font-size: 40px;
+            z-index: 5;
+        }
+
+        .legend {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 10px;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+
+        .logic-step {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+
+        .logic-step.active {
+            background: rgba(52, 152, 219, 0.2);
+            border-left-color: #2ecc71;
+        }
+
+        .step-number {
+            background: #3498db;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .congestion-indicator {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, rgba(231,76,60,0.3) 0%, rgba(231,76,60,0) 70%);
+            border-radius: 50%;
+            animation: expand 2s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes expand {
+            0% { transform: scale(0.5); opacity: 0.8; }
+            50% { transform: scale(1); opacity: 0.4; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .control-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            margin: 0 10px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: #2980b9;
+            transform: translateY(-1px);
+        }
+
+        .status-panel {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #bdc3c7;
+        }
+
+        .status-value {
+            font-weight: bold;
+        }
+
+        .status-value.good { color: #27ae60; }
+        .status-value.warning { color: #f39c12; }
+        .status-value.error { color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚦 AI Traffic Management System</h1>
+            <p>Interactive Visualization of Metropolis Traffic Crisis</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="scenario-selector">
+                <button class="scenario-btn active" onclick="showScenario('initial')">Initial State</button>
+                <button class="scenario-btn" onclick="showScenario('crisis')">Crisis Detected</button>
+                <button class="scenario-btn" onclick="showScenario('analysis')">AI Analysis</button>
+                <button class="scenario-btn" onclick="showScenario('solution')">AI Solution</button>
+            </div>
+
+            <div class="visualization-area">
+                <div class="traffic-map" id="trafficMap">
+                    <!-- Roads -->
+                    <div class="road" id="r1" style="width: 200px; height: 8px; top: 150px; left: 100px; transform: rotate(0deg);"></div>
+                    <div class="road" id="r2" style="width: 180px; height: 8px; top: 300px; left: 120px; transform: rotate(15deg);"></div>
+                    <div class="road" id="r3" style="width: 100px; height: 8px; top: 200px; left: 320px; transform: rotate(90deg);"></div>
+                    
+                    <!-- Intersections -->
+                    <div class="intersection" id="i1" style="top: 135px; left: 95px;">I1</div>
+                    <div class="intersection" id="i2" style="top: 135px; left: 295px;">I2</div>
+                    
+                    <!-- Traffic Signals -->
+                    <div class="traffic-signal functional" id="t1" style="top: 125px; left: 105px;"></div>
+                    <div class="traffic-signal functional" id="t2" style="top: 125px; left: 305px;"></div>
+                    
+                    <!-- Emergency Vehicle -->
+                    <div class="emergency-vehicle" id="emergency" style="top: 140px; left: 50px;"></div>
+                    
+                    <!-- Hospital -->
+                    <div class="hospital" style="top: 120px; left: 400px;">🏥</div>
+                    
+                    <!-- Congestion Indicators -->
+                    <div class="congestion-indicator" id="congestion1" style="top: 125px; left: 85px; display: none;"></div>
+                    
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #34495e;"></div>
+                            <span>Normal Road</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #e74c3c;"></div>
+                            <span>Closed Road</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #f39c12;"></div>
+                            <span>Alternative Route</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #2ecc71; border-radius: 50%;"></div>
+                            <span>Working Signal</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #e74c3c; border-radius: 50%;"></div>
+                            <span>Failed Signal</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="logic-panel">
+                    <h3>🧠 AI Logic Process</h3>
+                    <div id="logicSteps">
+                        <!-- Logic steps will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="status-panel">
+                <h3>📊 System Status</h3>
+                <div class="status-item">
+                    <span>Road R1 Status:</span>
+                    <span class="status-value good" id="r1Status">Open</span>
+                </div>
+                <div class="status-item">
+                    <span>Traffic Signal T1:</span>
+                    <span class="status-value good" id="t1Status">Functional</span>
+                </div>
+                <div class="status-item">
+                    <span>Intersection I1:</span>
+                    <span class="status-value good" id="i1Status">Normal Flow</span>
+                </div>
+                <div class="status-item">
+                    <span>Emergency Vehicle E1:</span>
+                    <span class="status-value good" id="emergencyStatus">En Route</span>
+                </div>
+                <div class="status-item">
+                    <span>Alternative Route R2:</span>
+                    <span class="status-value good" id="r2Status">Available</span>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" onclick="resetAnimation()">🔄 Reset</button>
+                <button class="control-btn" onclick="autoPlay()">▶️ Auto Play</button>
+                <button class="control-btn" onclick="pauseAnimation()">⏸️ Pause</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentScenario = 'initial';
+        let isPlaying = false;
+        let playInterval;
+
+        const scenarios = {
+            initial: {
+                title: 'Initial State - Normal Traffic Flow',
+                steps: [
+                    { text: 'System initialized with normal traffic flow', active: true },
+                    { text: 'All roads open: Open(R1), Open(R2), Open(R3)', active: true },
+                    { text: 'All signals functional: Functional(T1), Functional(T2)', active: true },
+                    { text: 'No congestion detected', active: true },
+                    { text: 'Emergency vehicle E1 monitoring active', active: true }
+                ],
+                mapState: {
+                    r1: { closed: false, alternative: false },
+                    r2: { closed: false, alternative: false },
+                    t1: { functional: true },
+                    t2: { functional: true },
+                    i1: { congested: false },
+                    emergency: { x: 50, y: 140 },
+                    congestion1: { show: false }
+                },
+                status: {
+                    r1Status: { text: 'Open', class: 'good' },
+                    t1Status: { text: 'Functional', class: 'good' },
+                    i1Status: { text: 'Normal Flow', class: 'good' },
+                    emergencyStatus: { text: 'Standby', class: 'good' },
+                    r2Status: { text: 'Available', class: 'good' }
+                }
+            },
+            crisis: {
+                title: 'Crisis Detected - Road Closure Incident',
+                steps: [
+                    { text: '🚨 INCIDENT DETECTED: Road R1 closed', active: true },
+                    { text: 'Given: Closed(R1) ← Incident report received', active: true },
+                    { text: 'Rule 1: ∀t,r (Controls(t,r) ∧ Closed(r)) → ¬Functional(t)', active: true },
+                    { text: 'Deduction: Controls(T1,R1) ∧ Closed(R1) → ¬Functional(T1)', active: true },
+                    { text: 'Result: Traffic signal T1 becomes non-functional', active: true },
+                    { text: 'Emergency vehicle E1 dispatch confirmed', active: true }
+                ],
+                mapState: {
+                    r1: { closed: true, alternative: false },
+                    r2: { closed: false, alternative: false },
+                    t1: { functional: false },
+                    t2: { functional: true },
+                    i1: { congested: true },
+                    emergency: { x: 50, y: 140 },
+                    congestion1: { show: true }
+                },
+                status: {
+                    r1Status: { text: 'CLOSED', class: 'error' },
+                    t1Status: { text: 'FAILED', class: 'error' },
+                    i1Status: { text: 'CONGESTED', class: 'error' },
+                    emergencyStatus: { text: 'Emergency Dispatch', class: 'warning' },
+                    r2Status: { text: 'Available', class: 'good' }
+                }
+            },
+            analysis: {
+                title: 'AI Analysis Phase - Logical Deduction',
+                steps: [
+                    { text: 'Rule 3: ∀t,i (Controls(t,r) ∧ Connected(r,i) ∧ ¬Functional(t)) → Congested(i)', active: true },
+                    { text: 'Applied: Connected(R1,I1) ∧ ¬Functional(T1) → Congested(I1)', active: true },
+                    { text: 'Checking: HasAlternative(R1) ← City engineers confirm R2 exists', active: true },
+                    { text: 'Rule 2: ∀r (Closed(r) ∧ HasAlternative(r)) → ∃r2 CanReroute(r,r2)', active: true },
+                    { text: 'Conclusion: CanReroute(R1,R2) ← Alternative route identified', active: true },
+                    { text: 'Emergency priority: ClearPath(R2,E1,Hospital) required', active: true }
+                ],
+                mapState: {
+                    r1: { closed: true, alternative: false },
+                    r2: { closed: false, alternative: true },
+                    t1: { functional: false },
+                    t2: { functional: true },
+                    i1: { congested: true },
+                    emergency: { x: 50, y: 140 },
+                    congestion1: { show: true }
+                },
+                status: {
+                    r1Status: { text: 'CLOSED', class: 'error' },
+                    t1Status: { text: 'FAILED', class: 'error' },
+                    i1Status: { text: 'CONGESTED', class: 'error' },
+                    emergencyStatus: { text: 'Route Planning', class: 'warning' },
+                    r2Status: { text: 'ALTERNATIVE ACTIVE', class: 'warning' }
+                }
+            },
+            solution: {
+                title: 'AI Solution Implementation - Crisis Resolved',
+                steps: [
+                    { text: '✅ SOLUTION: Traffic successfully rerouted via R2', active: true },
+                    { text: 'Emergency vehicle E1 prioritized on alternative route', active: true },
+                    { text: 'Congestion at I1 reducing due to effective rerouting', active: true },
+                    { text: 'Manual control NOT required - alternative exists', active: true },
+                    { text: 'System maintains automated operation', active: true },
+                    { text: '🏥 Emergency vehicle reaches hospital in time!', active: true }
+                ],
+                mapState: {
+                    r1: { closed: true, alternative: false },
+                    r2: { closed: false, alternative: true },
+                    t1: { functional: false },
+                    t2: { functional: true },
+                    i1: { congested: false },
+                    emergency: { x: 380, y: 140 },
+                    congestion1: { show: false }
+                },
+                status: {
+                    r1Status: { text: 'CLOSED', class: 'error' },
+                    t1Status: { text: 'FAILED', class: 'error' },
+                    i1Status: { text: 'Cleared', class: 'good' },
+                    emergencyStatus: { text: 'ARRIVED AT HOSPITAL', class: 'good' },
+                    r2Status: { text: 'ACTIVE ROUTE', class: 'good' }
+                }
+            }
+        };
+
+        function showScenario(scenario) {
+            currentScenario = scenario;
+            
+            // Update button states
+            document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update visualization
+            updateVisualization(scenarios[scenario]);
+        }
+
+        function updateVisualization(scenarioData) {
+            // Update map elements
+            const mapState = scenarioData.mapState;
+            
+            // Roads
+            const r1 = document.getElementById('r1');
+            r1.className = 'road' + (mapState.r1.closed ? ' closed' : '') + (mapState.r1.alternative ? ' alternative' : '');
+            
+            const r2 = document.getElementById('r2');
+            r2.className = 'road' + (mapState.r2.closed ? ' closed' : '') + (mapState.r2.alternative ? ' alternative' : '');
+            
+            // Traffic signals
+            const t1 = document.getElementById('t1');
+            t1.className = 'traffic-signal' + (mapState.t1.functional ? ' functional' : ' failed');
+            
+            // Intersections
+            const i1 = document.getElementById('i1');
+            i1.className = 'intersection' + (mapState.i1.congested ? ' congested' : '');
+            
+            // Emergency vehicle
+            const emergency = document.getElementById('emergency');
+            emergency.style.left = mapState.emergency.x + 'px';
+            emergency.style.top = mapState.emergency.y + 'px';
+            
+            // Congestion indicator
+            const congestion1 = document.getElementById('congestion1');
+            congestion1.style.display = mapState.congestion1.show ? 'block' : 'none';
+            
+            // Update logic steps
+            updateLogicSteps(scenarioData.steps);
+            
+            // Update status panel
+            updateStatusPanel(scenarioData.status);
+        }
+
+        function updateLogicSteps(steps) {
+            const container = document.getElementById('logicSteps');
+            container.innerHTML = '';
+            
+            steps.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'logic-step' + (step.active ? ' active' : '');
+                stepDiv.innerHTML = `
+                    <span class="step-number">${index + 1}</span>
+                    ${step.text}
+                `;
+                container.appendChild(stepDiv);
+            });
+        }
+
+        function updateStatusPanel(status) {
+            Object.keys(status).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.textContent = status[key].text;
+                    element.className = 'status-value ' + status[key].class;
+                }
+            });
+        }
+
+        function resetAnimation() {
+            pauseAnimation();
+            showScenario('initial');
+            
+            // Reset button states
+            document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector('.scenario-btn').classList.add('active');
+        }
+
+        function autoPlay() {
+            if (isPlaying) return;
+            
+            isPlaying = true;
+            const scenarioOrder = ['initial', 'crisis', 'analysis', 'solution'];
+            let currentIndex = 0;
+            
+            playInterval = setInterval(() => {
+                if (currentIndex < scenarioOrder.length) {
+                    const scenario = scenarioOrder[currentIndex];
+                    
+                    // Update button states
+                    document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active'));
+                    document.querySelectorAll('.scenario-btn')[currentIndex].classList.add('active');
+                    
+                    // Show scenario
+                    currentScenario = scenario;
+                    updateVisualization(scenarios[scenario]);
+                    
+                    currentIndex++;
+                } else {
+                    pauseAnimation();
+                }
+            }, 3000);
+        }
+
+        function pauseAnimation() {
+            isPlaying = false;
+            if (playInterval) {
+                clearInterval(playInterval);
+                playInterval = null;
+            }
+        }
+
+        // Initialize with first scenario
+        updateVisualization(scenarios['initial']);
+    </script>
+</body>
+</html>
